@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FF5B5FC7</color>
+    <color name="brand">#FF5B5FC7</color>
+    <color name="canvas_bg">#FFF6F6F8</color>
+    <color name="grid_dot">#FFD3D4DA</color>
+    <color name="box_fill">#FFFFFFFF</color>
+    <color name="box_stroke">#FF8A8C96</color>
+    <color name="box_text">#FF1F2024</color>
+    <color name="box_hint">#FF9A9CA6</color>
+    <color name="line">#FF55575F</color>
+</resources>
