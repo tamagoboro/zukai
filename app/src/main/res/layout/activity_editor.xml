@@ -8,119 +8,158 @@
     <!-- 上のバー -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:background="?attr/colorSurfaceContainer"
+        android:layout_height="56dp"
+        android:background="?attr/colorSurface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="4dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_back"
-            style="@style/IconTextButton"
+            style="@style/TopIcon"
             android:contentDescription="一覧に戻る"
-            android:text="←"
-            android:textSize="20sp" />
+            app:icon="@drawable/ic_back" />
 
         <TextView
             android:id="@+id/title"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:background="?attr/selectableItemBackground"
             android:ellipsize="end"
             android:gravity="center_vertical"
             android:maxLines="1"
-            android:paddingHorizontal="6dp"
+            android:paddingHorizontal="8dp"
             android:textAppearance="?attr/textAppearanceTitleMedium" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_zoom"
-            style="@style/IconTextButton"
-            android:minWidth="56dp"
-            android:text="100%"
-            android:textSize="13sp" />
-
-        <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_undo"
-            style="@style/IconTextButton"
+            style="@style/TopIcon"
             android:contentDescription="元に戻す"
-            android:text="↶"
-            android:textSize="22sp" />
+            app:icon="@drawable/ic_undo" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_redo"
-            style="@style/IconTextButton"
+            style="@style/TopIcon"
             android:contentDescription="やり直し"
-            android:text="↷"
-            android:textSize="22sp" />
+            app:icon="@drawable/ic_redo" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_menu"
-            style="@style/IconTextButton"
+            style="@style/TopIcon"
             android:contentDescription="メニュー"
-            android:text="⋮"
-            android:textSize="22sp" />
+            app:icon="@drawable/ic_more" />
     </LinearLayout>
 
-    <com.tamagoboro.zukai.DiagramView
-        android:id="@+id/diagram"
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/colorOutlineVariant" />
+
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1">
 
-    <!-- 選んだものの設定（色・形など） -->
-    <HorizontalScrollView
-        android:id="@+id/props_scroll"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainerHigh"
-        android:scrollbars="none"
-        android:visibility="gone">
+        <com.tamagoboro.zukai.DiagramView
+            android:id="@+id/diagram"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <!-- 倍率（タップで全体表示など） -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_zoom"
+            style="@style/PropChip"
+            android:layout_width="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_margin="12dp"
+            android:elevation="2dp"
+            android:text="100%"
+            android:textSize="12sp" />
 
         <LinearLayout
-            android:id="@+id/props"
-            android:layout_width="wrap_content"
-            android:layout_height="52dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="8dp" />
-    </HorizontalScrollView>
-
-    <!-- 道具 -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainer"
-        android:paddingHorizontal="10dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="6dp">
-
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/tools"
+            android:id="@+id/bottom_overlay"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:selectionRequired="true"
-            app:singleSelection="true">
+            android:layout_gravity="bottom"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingBottom="12dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/tool_select"
-                style="@style/ToolButton"
-                android:text="選択" />
+            <!-- 選んだものの設定（色・形など） -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/props_card"
+                style="@style/Widget.Material3.CardView.Elevated"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="4dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/tool_shape"
-                style="@style/ToolButton"
-                android:text="□ 図形" />
+                <HorizontalScrollView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/tool_note"
-                style="@style/ToolButton"
-                android:text="付箋" />
+                    <LinearLayout
+                        android:id="@+id/props"
+                        android:layout_width="wrap_content"
+                        android:layout_height="52dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="2dp" />
+                </HorizontalScrollView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/tool_line"
-                style="@style/ToolButton"
-                android:text="→ 線" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-    </LinearLayout>
+            <!-- 道具 -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Material3.CardView.Elevated"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="6dp">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:padding="6dp">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/tool_select"
+                        style="@style/ToolButton"
+                        android:text="選択"
+                        app:icon="@drawable/ic_cursor" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/tool_shape"
+                        style="@style/ToolButton"
+                        android:layout_marginStart="2dp"
+                        android:text="図形"
+                        app:icon="@drawable/ic_shape" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/tool_note"
+                        style="@style/ToolButton"
+                        android:layout_marginStart="2dp"
+                        android:text="付箋"
+                        app:icon="@drawable/ic_note" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/tool_line"
+                        style="@style/ToolButton"
+                        android:layout_marginStart="2dp"
+                        android:text="線"
+                        app:icon="@drawable/ic_line" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </FrameLayout>
 </LinearLayout>

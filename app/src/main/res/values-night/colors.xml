@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="brand">#FF9EA2FF</color>
-    <color name="canvas_bg">#FF16171B</color>
-    <color name="grid_dot">#FF34363E</color>
-    <color name="box_fill">#FF24262C</color>
-    <color name="box_stroke">#FF6C6F7A</color>
+    <color name="canvas_bg">#FF15161A</color>
+    <color name="grid_dot">#FF30323A</color>
+    <color name="box_fill">#FF25272E</color>
+    <color name="box_stroke">#FF5E616C</color>
     <color name="box_text">#FFE8E8EC</color>
     <color name="box_hint">#FF7C7F8A</color>
     <color name="line">#FFB8BAC4</color>
+    <color name="shadow">#66000000</color>
 </resources>

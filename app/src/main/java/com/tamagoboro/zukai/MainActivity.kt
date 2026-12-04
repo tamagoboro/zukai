@@ -7,14 +7,18 @@ import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import androidx.core.content.ContextCompat
+import com.google.android.material.R as MR
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import java.util.concurrent.Executors
@@ -36,13 +40,14 @@ class MainActivity : AppCompatActivity() {
         val scroll = ScrollView(this).apply { clipToPadding = false }
         list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, (96 * dp).toInt())
+            setPadding((10 * dp).toInt(), pad, (10 * dp).toInt(), (104 * dp).toInt())
         }
         scroll.addView(list)
         root.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         val fab = ExtendedFloatingActionButton(this).apply {
             text = "新しい図"
+            setIconResource(R.drawable.ic_add)
             setOnClickListener { newBoard() }
         }
         root.addView(fab, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -65,24 +70,48 @@ class MainActivity : AppCompatActivity() {
     private fun refresh() {
         val gen = ++generation
         list.removeAllViews()
-        list.addView(TextView(this).apply {
-            text = "図解"
-            textSize = 28f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setPadding((4 * dp).toInt(), (8 * dp).toInt(), 0, (16 * dp).toInt())
-        })
-
         val entries = try { BoardStore.list(this) } catch (e: Exception) {
             CrashReport.save(this, "一覧の読み込み", e); emptyList()
         }
+
+        list.addView(TextView(this).apply {
+            text = "図解"
+            textSize = 30f
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setPadding((6 * dp).toInt(), (20 * dp).toInt(), 0, 0)
+        })
+        list.addView(TextView(this).apply {
+            text = if (entries.isEmpty()) "思いついたことを、四角と矢印で。" else "${entries.size}個の図"
+            textSize = 14f
+            setTextColor(MaterialColors.getColor(list, MR.attr.colorOnSurfaceVariant))
+            setPadding((6 * dp).toInt(), (2 * dp).toInt(), 0, (18 * dp).toInt())
+        })
+
         if (entries.isEmpty()) {
-            list.addView(TextView(this).apply {
-                text = "まだ図がありません。\n右下の「新しい図」から作りましょう。"
-                textSize = 15f
-                alpha = 0.7f
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, (72 * dp).toInt(), 0, 0)
+            }
+            box.addView(ImageView(this).apply {
+                setImageResource(R.drawable.ic_diagram)
+                imageTintList = ColorStateList.valueOf(MaterialColors.getColor(list, androidx.appcompat.R.attr.colorPrimary))
+                alpha = 0.8f
+            }, LinearLayout.LayoutParams((72 * dp).toInt(), (72 * dp).toInt()))
+            box.addView(TextView(this).apply {
+                text = "まだ図がありません"
+                textSize = 17f
+                setTypeface(Typeface.DEFAULT_BOLD)
                 gravity = Gravity.CENTER
-                setPadding(0, (80 * dp).toInt(), 0, 0)
+                setPadding(0, (16 * dp).toInt(), 0, (6 * dp).toInt())
             })
+            box.addView(TextView(this).apply {
+                text = "右下の「新しい図」から作りましょう"
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(MaterialColors.getColor(list, MR.attr.colorOnSurfaceVariant))
+            })
+            list.addView(box)
             return
         }
 
@@ -94,7 +123,7 @@ class MainActivity : AppCompatActivity() {
                 list.addView(row)
             }
             row!!.addView(card(entry, gen), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                val m = (5 * dp).toInt()
+                val m = (6 * dp).toInt()
                 setMargins(m, m, m, m)
             })
         }
@@ -109,10 +138,14 @@ class MainActivity : AppCompatActivity() {
         val thumbW = (resources.displayMetrics.widthPixels / 2.3f).toInt().coerceAtLeast(100)
         val thumbH = (thumbW * 0.7f).toInt()
 
-        val image = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+        val image = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.canvas_bg))
+        }
         val name = TextView(this).apply {
             text = entry.name
             textSize = 15f
+            setTypeface(Typeface.DEFAULT_BOLD)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding((12 * dp).toInt(), (8 * dp).toInt(), (12 * dp).toInt(), 0)
@@ -120,7 +153,7 @@ class MainActivity : AppCompatActivity() {
         val date = TextView(this).apply {
             text = DateUtils.getRelativeTimeSpanString(entry.updated, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
             textSize = 12f
-            alpha = 0.6f
+            setTextColor(MaterialColors.getColor(list, MR.attr.colorOnSurfaceVariant))
             setPadding((12 * dp).toInt(), (2 * dp).toInt(), (12 * dp).toInt(), (10 * dp).toInt())
         }
         val inner = LinearLayout(this).apply {
@@ -130,9 +163,11 @@ class MainActivity : AppCompatActivity() {
             addView(date)
         }
         val card = MaterialCardView(this).apply {
-            radius = 16 * dp
+            radius = 18 * dp
             cardElevation = 0f
             strokeWidth = (1 * dp).toInt()
+            strokeColor = MaterialColors.getColor(list, MR.attr.colorOutlineVariant)
+            setCardBackgroundColor(MaterialColors.getColor(list, MR.attr.colorSurfaceContainerLow))
             addView(inner)
             setOnClickListener { EditorActivity.start(this@MainActivity, entry.id) }
             setOnLongClickListener { boardMenu(entry); true }
@@ -179,23 +214,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun nameDialog(title: String, initial: String, onOk: (String) -> Unit) {
-        val pad = (20 * dp).toInt()
-        val input = EditText(this).apply {
-            setText(initial)
-            selectAll()
-            inputType = InputType.TYPE_CLASS_TEXT
-            hint = "名前"
-        }
-        val wrap = FrameLayout(this).apply {
-            setPadding(pad, pad / 2, pad, 0)
-            addView(input)
-        }
-        MaterialAlertDialogBuilder(this)
+        val content = layoutInflater.inflate(R.layout.dialog_text, null)
+        content.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.input_layout).hint = "名前"
+        val input = content.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.input)
+        input.inputType = InputType.TYPE_CLASS_TEXT
+        input.setText(initial)
+        input.selectAll()
+        val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(title)
-            .setView(wrap)
+            .setView(content)
             .setPositiveButton("OK") { _, _ -> onOk(input.text.toString().trim().ifBlank { "無題の図" }) }
             .setNegativeButton("キャンセル", null)
-            .show()
+            .create()
+        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        dialog.show()
         input.requestFocus()
     }
 }

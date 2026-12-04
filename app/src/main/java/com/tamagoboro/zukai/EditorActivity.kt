@@ -8,17 +8,16 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.widget.EditText
-import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import kotlin.math.roundToInt
 
 class EditorActivity : AppCompatActivity() {
@@ -34,12 +33,12 @@ class EditorActivity : AppCompatActivity() {
     private lateinit var board: Board
     private lateinit var history: History
     private lateinit var view: DiagramView
-    private lateinit var tools: MaterialButtonToggleGroup
+    private lateinit var toolButtons: Map<Tool, MaterialButton>
     private lateinit var undoBtn: MaterialButton
     private lateinit var redoBtn: MaterialButton
     private lateinit var zoomBtn: MaterialButton
     private lateinit var titleView: TextView
-    private lateinit var propsScroll: HorizontalScrollView
+    private lateinit var propsCard: MaterialCardView
     private lateinit var props: LinearLayout
 
     private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
@@ -59,12 +58,17 @@ class EditorActivity : AppCompatActivity() {
         setContentView(R.layout.activity_editor)
 
         view = findViewById(R.id.diagram)
-        tools = findViewById(R.id.tools)
+        toolButtons = mapOf(
+            Tool.SELECT to findViewById(R.id.tool_select),
+            Tool.SHAPE to findViewById(R.id.tool_shape),
+            Tool.NOTE to findViewById(R.id.tool_note),
+            Tool.LINE to findViewById(R.id.tool_line),
+        )
         undoBtn = findViewById(R.id.btn_undo)
         redoBtn = findViewById(R.id.btn_redo)
         zoomBtn = findViewById(R.id.btn_zoom)
         titleView = findViewById(R.id.title)
-        propsScroll = findViewById(R.id.props_scroll)
+        propsCard = findViewById(R.id.props_card)
         props = findViewById(R.id.props)
 
         view.board = board
@@ -72,21 +76,16 @@ class EditorActivity : AppCompatActivity() {
         view.snap = prefs.getBoolean("snap", true)
         view.onChanged = { save(); updateButtons() }
         view.onSelectionChanged = { buildProps(); updateButtons() }
-        view.onShapeCreated = { tools.check(R.id.tool_select) }
+        view.onShapeCreated = { setTool(Tool.SELECT) }
         view.onEditText = { editBoxText(it) }
         view.onEditLabel = { editLineLabel(it) }
         view.onZoomChanged = { zoomBtn.text = "${(it * 100).roundToInt()}%" }
 
-        tools.check(R.id.tool_select)
-        tools.addOnButtonCheckedListener { _, id, checked ->
-            if (!checked) return@addOnButtonCheckedListener
-            view.tool = when (id) {
-                R.id.tool_shape -> Tool.SHAPE
-                R.id.tool_note -> Tool.NOTE
-                R.id.tool_line -> Tool.LINE
-                else -> Tool.SELECT
-            }
-            if (view.tool != Tool.SELECT) view.clearSelection()
+        toolButtons.forEach { (t, btn) -> btn.setOnClickListener { setTool(t) } }
+        setTool(Tool.SELECT)
+        // 下に浮かんでいるバーの分だけ、全体表示などで避ける
+        findViewById<View>(R.id.bottom_overlay).addOnLayoutChangeListener { v, _, top, _, bottom, _, _, _, _ ->
+            view.bottomInset = (bottom - top).toFloat()
         }
 
         titleView.text = board.name
@@ -134,11 +133,15 @@ class EditorActivity : AppCompatActivity() {
         }
     }
 
+    private fun setTool(t: Tool) {
+        view.tool = t
+        toolButtons.forEach { (k, btn) -> btn.isChecked = k == t }
+        if (t != Tool.SELECT) view.clearSelection()
+    }
+
     private fun updateButtons() {
         undoBtn.isEnabled = history.canUndo
         redoBtn.isEnabled = history.canRedo
-        undoBtn.alpha = if (history.canUndo) 1f else 0.35f
-        redoBtn.alpha = if (history.canRedo) 1f else 0.35f
     }
 
     // ================= 選んだものの設定バー =================
@@ -148,15 +151,15 @@ class EditorActivity : AppCompatActivity() {
         val b = view.selectedBox
         val l = view.selectedLine
         if (b == null && l == null) {
-            propsScroll.visibility = View.GONE
+            propsCard.visibility = View.GONE
             return
         }
-        propsScroll.visibility = View.VISIBLE
+        propsCard.visibility = View.VISIBLE
         val pal = view.renderer.palette
 
         if (b != null) {
-            chip("文字") { editBoxText(b) }
-            chip("形：${b.shape.label}") { anchor ->
+            chip("文字", R.drawable.ic_text) { editBoxText(b) }
+            chip(b.shape.label + " ▾") { anchor ->
                 PopupMenu(this, anchor).apply {
                     Shape.entries.forEachIndexed { i, s -> menu.add(0, i, i, s.label) }
                     setOnMenuItemClickListener { item ->
@@ -177,14 +180,14 @@ class EditorActivity : AppCompatActivity() {
             chip("A−", enabled = b.textSize > 0) { view.editSelected { b.textSize-- } }
             chip("A＋", enabled = b.textSize < BoardRenderer.TEXT_SIZES.lastIndex) { view.editSelected { b.textSize++ } }
             divider()
-            chip("複製") { view.duplicateSelection() }
-            chip("削除") { view.deleteSelection() }
+            iconChip(R.drawable.ic_copy, "複製") { view.duplicateSelection() }
+            iconChip(R.drawable.ic_delete, "削除") { view.deleteSelection() }
         } else if (l != null) {
-            chip("ラベル") { editLineLabel(l) }
+            chip("ラベル", R.drawable.ic_text) { editLineLabel(l) }
             val arrowName = when (l.arrow) { 0 -> "―"; 1 -> "→"; else -> "↔" }
             chip("矢印：$arrowName") { view.editSelected { l.arrow = (l.arrow + 1) % 3 } }
             chip(if (l.dashed) "点線" else "実線") { view.editSelected { l.dashed = !l.dashed } }
-            chip("⇄ 向き") {
+            iconChip(R.drawable.ic_swap, "向きを反転") {
                 view.editSelected {
                     val f = l.fromBox; l.fromBox = l.toBox; l.toBox = f
                     val x = l.x1; val y = l.y1
@@ -196,45 +199,52 @@ class EditorActivity : AppCompatActivity() {
                 swatch(c, c, l.color == i) { view.editSelected { l.color = i } }
             }
             divider()
-            chip("削除") { view.deleteSelection() }
+            iconChip(R.drawable.ic_delete, "削除") { view.deleteSelection() }
         }
     }
 
-    private fun chip(text: String, enabled: Boolean = true, onClick: (View) -> Unit) {
-        val btn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            this.text = text
-            isAllCaps = false
-            textSize = 13f
-            minWidth = 0
-            minimumWidth = 0
-            insetTop = 0; insetBottom = 0
-            setPadding((12 * dp).toInt(), 0, (12 * dp).toInt(), 0)
-            isEnabled = enabled
-            setOnClickListener { onClick(it) }
-        }
-        props.addView(btn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (38 * dp).toInt()).apply {
-            marginEnd = (6 * dp).toInt()
-        })
+    private fun chip(text: String, icon: Int = 0, enabled: Boolean = true, onClick: (View) -> Unit) {
+        val btn = layoutInflater.inflate(R.layout.prop_chip, props, false) as MaterialButton
+        btn.text = text
+        if (icon != 0) btn.setIconResource(icon)
+        btn.isEnabled = enabled
+        btn.setOnClickListener { onClick(it) }
+        addProp(btn)
+    }
+
+    private fun iconChip(icon: Int, desc: String, onClick: (View) -> Unit) {
+        val btn = layoutInflater.inflate(R.layout.prop_icon, props, false) as MaterialButton
+        btn.setIconResource(icon)
+        btn.contentDescription = desc
+        btn.setOnClickListener { onClick(it) }
+        addProp(btn)
+    }
+
+    private fun addProp(v: View) {
+        val lp = v.layoutParams as? LinearLayout.LayoutParams
+            ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (36 * dp).toInt())
+        lp.marginEnd = (6 * dp).toInt()
+        props.addView(v, lp)
     }
 
     private fun swatch(fill: Int, ring: Int, selected: Boolean, onClick: () -> Unit) {
-        val size = (30 * dp).toInt()
+        val size = (28 * dp).toInt()
         val v = View(this).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(fill)
-                setStroke(((if (selected) 3f else 1.5f) * dp).toInt().coerceAtLeast(1), if (selected) view.renderer.accent else ring)
+                setStroke(((if (selected) 3f else 1f) * dp).toInt().coerceAtLeast(1), if (selected) view.renderer.accent else ring)
             }
             contentDescription = "色"
             setOnClickListener { onClick() }
         }
-        props.addView(v, LinearLayout.LayoutParams(size, size).apply { marginEnd = (6 * dp).toInt() })
+        props.addView(v, LinearLayout.LayoutParams(size, size).apply { marginEnd = (8 * dp).toInt() })
     }
 
     private fun divider() {
         val v = View(this).apply { setBackgroundColor(0x33888888) }
         props.addView(v, LinearLayout.LayoutParams((1 * dp).toInt().coerceAtLeast(1), (26 * dp).toInt()).apply {
-            marginStart = (4 * dp).toInt(); marginEnd = (10 * dp).toInt()
+            marginStart = (2 * dp).toInt(); marginEnd = (8 * dp).toInt()
             gravity = Gravity.CENTER_VERTICAL
         })
     }
@@ -242,22 +252,17 @@ class EditorActivity : AppCompatActivity() {
     // ================= 文字の入力 =================
 
     private fun textDialog(title: String, initial: String, hint: String, multiLine: Boolean, onOk: (String) -> Unit) {
-        val pad = (20 * dp).toInt()
-        val input = EditText(this).apply {
-            setText(initial)
-            setSelection(text.length)
-            this.hint = hint
-            inputType = if (multiLine) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            else InputType.TYPE_CLASS_TEXT
-            maxLines = 8
-        }
-        val wrap = FrameLayout(this).apply {
-            setPadding(pad, pad / 2, pad, 0)
-            addView(input)
-        }
+        val content = layoutInflater.inflate(R.layout.dialog_text, null)
+        val layout = content.findViewById<TextInputLayout>(R.id.input_layout)
+        val input = content.findViewById<TextInputEditText>(R.id.input)
+        layout.hint = hint
+        input.inputType = if (multiLine) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        else InputType.TYPE_CLASS_TEXT
+        input.setText(initial)
+        input.setSelection(initial.length)
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(title)
-            .setView(wrap)
+            .setView(content)
             .setPositiveButton("OK") { _, _ -> onOk(input.text.toString().trimEnd()) }
             .setNegativeButton("キャンセル", null)
             .create()
@@ -267,7 +272,7 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun editBoxText(box: Box) {
-        textDialog("文字", box.text, "図形に書く文字（改行できます）", true) { t ->
+        textDialog("文字", box.text, "図形に書く文字", true) { t ->
             if (t != box.text) {
                 history.record()
                 box.text = t

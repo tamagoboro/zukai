@@ -11,6 +11,8 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.RectF
+import android.graphics.Typeface
+import android.os.Build
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -68,10 +70,16 @@ class BoardRenderer(private val context: Context) {
     val accent = color(R.color.brand)
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f }
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f }
+    // ぼかした影（Android 9以降。古い端末は影なし）
+    private val softShadow = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
     private val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x33000000
-        maskFilter = BlurMaskFilter(8f, BlurMaskFilter.Blur.NORMAL)
+        color = ContextCompat.getColor(context, R.color.shadow)
+        maskFilter = BlurMaskFilter(6f, BlurMaskFilter.Blur.NORMAL)
+    }
+    private val noteShadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x30000000
+        maskFilter = BlurMaskFilter(9f, BlurMaskFilter.Blur.NORMAL)
     }
     private val selStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = accent }
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -82,7 +90,8 @@ class BoardRenderer(private val context: Context) {
     private val labelBg = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textColor = color(R.color.box_text)
     private val hintColor = color(R.color.box_hint)
-    private val labelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 14f; color = textColor }
+    private val labelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 13f; color = textColor }
+    private val labelStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f }
 
     private val tmpRect = RectF()
     private val tmpPath = Path()
@@ -166,7 +175,7 @@ class BoardRenderer(private val context: Context) {
         tmpPath.reset()
         val l = b.x + inset; val t = b.y + inset; val r = b.x + b.w - inset; val bt = b.y + b.h - inset
         when (b.shape) {
-            Shape.RECT -> { tmpRect.set(l, t, r, bt); tmpPath.addRoundRect(tmpRect, 4f, 4f, Path.Direction.CW) }
+            Shape.RECT -> { tmpRect.set(l, t, r, bt); tmpPath.addRoundRect(tmpRect, 8f, 8f, Path.Direction.CW) }
             Shape.ROUND -> {
                 val rad = min(b.w, b.h) / 2
                 tmpRect.set(l, t, r, bt); tmpPath.addRoundRect(tmpRect, rad, rad, Path.Direction.CW)
@@ -176,7 +185,7 @@ class BoardRenderer(private val context: Context) {
                 tmpPath.moveTo(b.cx, t); tmpPath.lineTo(r, b.cy); tmpPath.lineTo(b.cx, bt); tmpPath.lineTo(l, b.cy)
                 tmpPath.close()
             }
-            Shape.NOTE -> { tmpRect.set(l, t, r, bt); tmpPath.addRoundRect(tmpRect, 3f, 3f, Path.Direction.CW) }
+            Shape.NOTE -> { tmpRect.set(l, t, r, bt); tmpPath.addRoundRect(tmpRect, 4f, 4f, Path.Direction.CW) }
         }
         return tmpPath
     }
@@ -189,10 +198,13 @@ class BoardRenderer(private val context: Context) {
     }
 
     fun drawBox(canvas: Canvas, b: Box, selected: Boolean, scale: Float, showHints: Boolean) {
-        if (b.shape == Shape.NOTE) {
+        if (softShadow) {
             canvas.save()
-            canvas.translate(2f, 4f)
-            canvas.drawPath(shapePath(b), shadow)
+            if (b.shape == Shape.NOTE) {
+                canvas.translate(1f, 5f); canvas.drawPath(shapePath(b), noteShadow)
+            } else {
+                canvas.translate(0f, 2f); canvas.drawPath(shapePath(b), shadow)
+            }
             canvas.restore()
         }
         fill.color = palette.boxFill(b.color)
@@ -223,6 +235,7 @@ class BoardRenderer(private val context: Context) {
             TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 textSize = TEXT_SIZES[size.coerceIn(0, TEXT_SIZES.lastIndex)]
                 color = if (hint) hintColor else textColor
+                if (!hint && size >= 2) typeface = Typeface.DEFAULT_BOLD
             }
         }
     }
@@ -273,11 +286,14 @@ class BoardRenderer(private val context: Context) {
         if (l.label.isNotEmpty()) {
             val mx = (a.x + b.x) / 2; val my = (a.y + b.y) / 2
             val w = labelPaint.measureText(l.label)
-            labelBg.color = bgColor
-            tmpRect.set(mx - w / 2 - 6, my - 12, mx + w / 2 + 6, my + 12)
-            canvas.drawRoundRect(tmpRect, 6f, 6f, labelBg)
+            labelBg.color = palette.boxFill(0)
+            labelStroke.color = col
+            labelStroke.alpha = 110
+            tmpRect.set(mx - w / 2 - 8, my - 12, mx + w / 2 + 8, my + 12)
+            canvas.drawRoundRect(tmpRect, 12f, 12f, labelBg)
+            canvas.drawRoundRect(tmpRect, 12f, 12f, labelStroke)
             labelPaint.color = if (selected) accent else textColor
-            canvas.drawText(l.label, mx - w / 2, my + 5, labelPaint)
+            canvas.drawText(l.label, mx - w / 2, my + 4.5f, labelPaint)
         }
     }
 

@@ -41,6 +41,9 @@ class DiagramView @JvmOverloads constructor(
     var tool = Tool.SELECT
         set(v) { field = v; cancelDraft(); invalidate() }
 
+    /** 下に重なっているバーの高さ（全体表示などでよける） */
+    var bottomInset = 0f
+
     /** 移動・大きさ変更をグリッドにそろえる */
     var snap = true
 
@@ -80,11 +83,13 @@ class DiagramView @JvmOverloads constructor(
         pathEffect = DashPathEffect(floatArrayOf(10f, 8f), 0f)
     }
     private val targetPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = accent }
-    private val handleFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
-    private val handleRing = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.box_fill) }
+    private val handleFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.box_fill) }
+    private val handleRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = 2 * dp; color = accent
+    }
+    private val handleShadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.shadow) }
     private val plusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = 2 * dp; strokeCap = Paint.Cap.ROUND
-        color = ContextCompat.getColor(context, R.color.box_fill)
+        style = Paint.Style.STROKE; strokeWidth = 2 * dp; strokeCap = Paint.Cap.ROUND; color = accent
     }
     private val emptyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.box_hint); textSize = 15 * dp; textAlign = Paint.Align.CENTER
@@ -140,11 +145,12 @@ class DiagramView @JvmOverloads constructor(
         if (r == null) {
             scale = 1f; tx = width / 2f; ty = height / 2f
         } else {
-            val pad = 40 * dp
+            val pad = 32 * dp
+            val usableH = height - bottomInset - 48 * dp
             val cw = max(r.width(), 1f); val ch = max(r.height(), 1f)
-            scale = min((width - pad * 2) / cw, (height - pad * 2) / ch).coerceIn(MIN_SCALE, 1.5f)
+            scale = min((width - pad * 2) / cw, (usableH - pad * 2) / ch).coerceIn(MIN_SCALE, 1.5f)
             tx = width / 2f - r.centerX() * scale
-            ty = height / 2f - r.centerY() * scale
+            ty = 48 * dp + usableH / 2f - r.centerY() * scale
         }
         onZoomChanged(scale)
         invalidate()
@@ -168,7 +174,7 @@ class DiagramView @JvmOverloads constructor(
         if (sx(b.x) < m) dx = m - sx(b.x)
         else if (sx(b.x + b.w) > width - m) dx = (width - m) - sx(b.x + b.w)
         if (sy(b.y) < m) dy = m - sy(b.y)
-        else if (sy(b.y + b.h) > height - m) dy = (height - m) - sy(b.y + b.h)
+        else if (sy(b.y + b.h) > height - bottomInset - m) dy = (height - bottomInset - m) - sy(b.y + b.h)
         tx += dx; ty += dy
     }
 
@@ -641,7 +647,7 @@ class DiagramView @JvmOverloads constructor(
         drawHandles(canvas)
 
         if (board.isEmpty && draftStart == null) {
-            val cy = height / 2f
+            val cy = (height - bottomInset) / 2f
             canvas.drawText("下の「図形」か「付箋」を選んで置けます", width / 2f, cy - 12 * dp, emptyPaint)
             canvas.drawText("何もない所をダブルタップしても置けます", width / 2f, cy + 14 * dp, emptyPaint)
             canvas.drawText("2本指でスクロール・ズーム", width / 2f, cy + 40 * dp, emptyPaint)
@@ -678,16 +684,22 @@ class DiagramView @JvmOverloads constructor(
         canvas.drawRoundRect(tmpRect, 10f, 10f, targetPaint)
     }
 
+    /** 白い丸に色の縁どり（つまみ） */
+    private fun knob(canvas: Canvas, x: Float, y: Float, r: Float) {
+        canvas.drawCircle(x, y + 1 * dp, r + 1 * dp, handleShadow)
+        canvas.drawCircle(x, y, r, handleFill)
+        canvas.drawCircle(x, y, r, handleRing)
+    }
+
     private fun drawHandles(canvas: Canvas) {
         if (!showHandles()) return
         selectedBox?.let { b ->
             val rh = resizeHandle(b)
-            canvas.drawCircle(rh.x, rh.y, 9 * dp, handleRing)
-            canvas.drawCircle(rh.x, rh.y, 7 * dp, handleFill)
+            knob(canvas, rh.x, rh.y, 7 * dp)
             if (mode != Mode.CONNECT) {
-                val r = 4.5f * dp
+                val r = 4 * dp
                 plusHandles(b).forEach { p ->
-                    canvas.drawCircle(p.x, p.y, 11 * dp, handleFill)
+                    knob(canvas, p.x, p.y, 10 * dp)
                     canvas.drawLine(p.x - r, p.y, p.x + r, p.y, plusPaint)
                     canvas.drawLine(p.x, p.y - r, p.x, p.y + r, plusPaint)
                 }
@@ -696,17 +708,14 @@ class DiagramView @JvmOverloads constructor(
         selectedLine?.let { l ->
             if (mode == Mode.LINE_END) return
             val (a, b) = renderer.endpoints(board, l)
-            for (p in listOf(a, b)) {
-                canvas.drawCircle(sx(p.x), sy(p.y), 8 * dp, handleRing)
-                canvas.drawCircle(sx(p.x), sy(p.y), 6 * dp, handleFill)
-            }
+            for (p in listOf(a, b)) knob(canvas, sx(p.x), sy(p.y), 6.5f * dp)
         }
     }
 
     private fun drawGrid(canvas: Canvas) {
         var step = GRID * 2
         while (step * scale < 18 * dp) step *= 2
-        val r = max(1.2f * dp, 1f)
+        val r = max(1.1f * dp, 1f)
         val startX = floor(wx(0f) / step) * step
         val startY = floor(wy(0f) / step) * step
         var y = startY

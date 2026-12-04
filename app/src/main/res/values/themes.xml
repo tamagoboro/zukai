@@ -2,29 +2,66 @@
 <resources>
     <style name="Theme.Zukai" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/brand</item>
-        <item name="android:statusBarColor">?attr/colorSurfaceContainer</item>
-        <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
         <item name="android:windowLightStatusBar">@bool/light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_bars</item>
     </style>
 
-    <style name="IconTextButton" parent="Widget.Material3.Button.TextButton">
-        <item name="android:layout_width">wrap_content</item>
+    <!-- 図の画面：下はキャンバスの色にそろえる -->
+    <style name="Theme.Zukai.Editor">
+        <item name="android:navigationBarColor">@color/canvas_bg</item>
+    </style>
+
+    <!-- 上のバーのアイコンボタン -->
+    <style name="TopIcon" parent="Widget.Material3.Button.IconButton">
+        <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">48dp</item>
-        <item name="android:minWidth">44dp</item>
+        <item name="iconTint">@color/tool_fg</item>
+        <item name="iconSize">22dp</item>
+    </style>
+
+    <!-- 下の道具ボタン（アイコン＋小さい文字） -->
+    <style name="ToolButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">64dp</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:minWidth">0dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
-        <item name="android:paddingStart">8dp</item>
-        <item name="android:paddingEnd">8dp</item>
-        <item name="android:textColor">?attr/colorOnSurface</item>
-    </style>
-
-    <style name="ToolButton" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:minWidth">0dp</item>
-        <item name="android:textSize">14sp</item>
         <item name="android:paddingStart">0dp</item>
         <item name="android:paddingEnd">0dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:checkable">true</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/tool_fg</item>
+        <item name="backgroundTint">@color/tool_bg</item>
+        <item name="iconTint">@color/tool_fg</item>
+        <item name="iconGravity">top</item>
+        <item name="iconPadding">2dp</item>
+        <item name="iconSize">22dp</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+
+    <!-- 選んだものの設定バーのボタン -->
+    <style name="PropChip" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:layout_height">36dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="iconSize">18dp</item>
+        <item name="iconPadding">4dp</item>
+        <item name="cornerRadius">18dp</item>
+    </style>
+
+    <style name="PropIcon" parent="PropChip">
+        <item name="android:paddingStart">9dp</item>
+        <item name="android:paddingEnd">9dp</item>
+        <item name="iconPadding">0dp</item>
     </style>
 </resources>
